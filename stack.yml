@@ -1,0 +1,43 @@
+version: '3.8'
+services:
+  frontend:
+    image: ${DOCKER_USER}/miniboard-frontend:1.0
+    ports:
+      - '8080:80'
+    networks: [web]
+    deploy:
+      restart_policy:
+        condition: any
+  backend:
+    image: ${DOCKER_USER}/miniboard-backend:1.0
+    networks: [web, data]
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: board
+      POSTGRES_USER: board
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks: [data]
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+networks:
+  web:
+    driver: overlay
+  data:
+    driver: overlay
+    internal: true
+volumes:
+  dbdata:
